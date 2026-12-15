@@ -14,8 +14,10 @@ export type GitHubRelease = {
   assets: GitHubReleaseAsset[];
 };
 
-const LATEST_RELEASE_API =
-  "https://api.github.com/repos/AntiNotAnti/Project-Prime/releases/latest";
+export const RELEASE_REPO = "LocoMPH/Project-Prime-v21.1";
+export const RELEASES_PAGE = `https://github.com/${RELEASE_REPO}/releases/latest`;
+
+const LATEST_RELEASE_API = `https://api.github.com/repos/${RELEASE_REPO}/releases/latest`;
 
 export async function getLatestProjectPrimeRelease(): Promise<GitHubRelease> {
   const response = await fetch(LATEST_RELEASE_API, {
@@ -38,7 +40,8 @@ export function getClientAsset(
   platform: "windows" | "linux" | "macos-arm64" | "macos-x64" | "android",
 ) {
   const matchers = {
-    windows: /-win-x64\.zip$/i,
+    // v1.0.0+: players download only the launcher; it installs and updates the game itself.
+    windows: /^Project[ .]Prime[ .]Launcher\.exe$/i,
     linux: /-linux-x64\.tar\.gz$/i,
     "macos-arm64": /-osx-arm64\.tar\.gz$/i,
     "macos-x64": /-osx-x64\.tar\.gz$/i,

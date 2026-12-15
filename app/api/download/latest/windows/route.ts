@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  RELEASES_PAGE,
   getLatestProjectPrimeRelease,
   getWindowsClientAsset,
 } from "@/lib/projectPrimeRelease";
@@ -16,7 +17,7 @@ export async function GET() {
     return NextResponse.redirect(asset.browser_download_url, 307);
   } catch {
     return NextResponse.redirect(
-      "https://github.com/AntiNotAnti/Project-Prime/releases/latest",
+      RELEASES_PAGE,
       307,
     );
   }
