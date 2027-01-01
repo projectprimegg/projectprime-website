@@ -1,0 +1,63 @@
+"use client";
+import { useState } from "react";
+export function Setup() {
+  const [upgrade, set] = useState(false);
+  return (
+    <section>
+      <h2>Setup guide</h2>
+      <div className="tabs">
+        <button aria-pressed={!upgrade} onClick={() => set(false)}>
+          First install
+        </button>
+        <button aria-pressed={upgrade} onClick={() => set(true)}>
+          Update preview
+        </button>
+      </div>
+      {upgrade ? (
+        <>
+          <p>
+            Using preview 1105 or earlier? Switch launchers once to receive
+            current updates.
+          </p>
+          <ol>
+            <li>
+              Close the game and launcher. Keep the existing game installation.
+            </li>
+            <li>
+              Extract the entire new ZIP into a fresh folder. Run{" "}
+              <strong>ProjectPrimeLauncher.exe</strong>.
+            </li>
+            <li>
+              Let the launcher check for updates or choose{" "}
+              <strong>Check for updates</strong> or <strong>Install</strong>.
+              Use this launcher from now on.
+            </li>
+          </ol>
+          <p>
+            This applies to earlier preview installations. Legacy v1.0.5 players
+            should follow the first install guide.
+          </p>
+        </>
+      ) : (
+        <ol>
+          <li>
+            Extract the entire ZIP. Open{" "}
+            <strong>ProjectPrimeLauncher.exe</strong>.
+          </li>
+          <li>
+            Choose <strong>Install game</strong> or <strong>Locate game</strong>{" "}
+            and select your own .nds file.
+          </li>
+          <li>
+            Use <strong>Set up account</strong> for online progress or continue
+            without one for local play.
+          </li>
+          <li>
+            Choose <strong>Import and play</strong>. Start with Practice or
+            Browse Lobbies.
+          </li>
+        </ol>
+      )}
+    </section>
+  );
+}

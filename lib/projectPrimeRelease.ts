@@ -1,65 +1,66 @@
-export type GitHubReleaseAsset = {
-  name: string;
-  browser_download_url: string;
-  size: number;
-  digest?: string | null;
-};
+import { createHash, createPublicKey, verify } from "node:crypto";
 
-export type GitHubRelease = {
-  tag_name: string;
-  name: string;
-  html_url: string;
-  published_at: string;
-  body: string;
-  assets: GitHubReleaseAsset[];
-};
-
-export const RELEASE_REPO = "LocoMPH/Project-Prime-v21.1";
-export const RELEASES_PAGE = `https://github.com/${RELEASE_REPO}/releases/latest`;
-
-const LATEST_RELEASE_API = `https://api.github.com/repos/${RELEASE_REPO}/releases/latest`;
-
-export async function getLatestProjectPrimeRelease(): Promise<GitHubRelease> {
-  const response = await fetch(LATEST_RELEASE_API, {
-    headers: {
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-    },
-    next: { revalidate: 300 },
-  });
-
-  if (!response.ok) {
-    throw new Error(`GitHub latest release request failed: ${response.status}`);
+// Matches Deploy/online/preview-v2-launcher.json and Launcher/ReleaseContract.cs.
+// The on-wire product identifier must stay unchanged across display name changes.
+const base = "https://51.161.113.128/ppe-tower-v2/";
+const key = createPublicKey(`-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEBMNe4PGI6OUsQaXG+qBczK4mRIzP
+1HHlRROKzFtFkcDea1DKUCrgzgZmENFqYs2enienQUf9phL7/Wfg70Crfg==
+-----END PUBLIC KEY-----`);
+const keyId = createHash("sha256")
+  .update(key.export({ type: "spki", format: "der" }))
+  .digest("hex");
+export function readRelease(envelope: { payload: string; signature: string }) {
+  const bytes = Buffer.from(envelope.payload, "base64");
+  if (
+    !verify(
+      "sha256",
+      bytes,
+      { key, dsaEncoding: "ieee-p1363" },
+      Buffer.from(envelope.signature, "base64"),
+    )
+  )
+    throw Error("Unverified release");
+  const m = JSON.parse(bytes.toString("utf8"));
+  const validInt = (n: number, min = 1) => Number.isSafeInteger(n) && n >= min;
+  if (
+    m.schema !== 1 ||
+    m.signingKeyId !== keyId ||
+    m.product !== "project-prime-evolution" ||
+    m.channel !== "preview" ||
+    m.platform !== "win-x64" ||
+    !validInt(m.launcherRevision, 13) ||
+    !validInt(m.sequence, 1111) ||
+    !validInt(m.packageBytes) ||
+    !validInt(m.expandedBytes) ||
+    !Number.isFinite(Date.parse(m.publishedUtc)) ||
+    m.launcherUrl !==
+      base + "ProjectPrime-Launcher-r" + m.launcherRevision + ".zip" ||
+    !/^[a-f0-9]{64}$/.test(m.launcherSha256)
+  )
+    throw Error("Unsupported release");
+  return {
+    sequence: Number(m.sequence),
+    revision: Number(m.launcherRevision),
+    url: String(m.launcherUrl),
+    sha256: String(m.launcherSha256),
+    date: new Date(m.publishedUtc).toISOString(),
+    download: Number(m.packageBytes),
+    installed: Number(m.expandedBytes),
+    notes: typeof m.notes === "string" ? String(m.notes) : "",
+  };
+}
+export async function currentRelease() {
+  try {
+    const res = await fetch(base + "preview-win-x64.json", {
+      next: { revalidate: 300 },
+      redirect: "error",
+      signal: AbortSignal.timeout(8500),
+    });
+    if (!res.ok) return null;
+    return readRelease(await res.json());
+  } catch {
+    return null;
   }
-
-  return response.json();
 }
-
-export function getClientAsset(
-  release: GitHubRelease,
-  platform: "windows" | "linux" | "macos-arm64" | "macos-x64" | "android",
-) {
-  const matchers = {
-    // v1.0.0+: players download only the launcher; it installs and updates the game itself.
-    windows: /^Project[ .]Prime[ .]Launcher\.exe$/i,
-    linux: /-linux-x64\.tar\.gz$/i,
-    "macos-arm64": /-osx-arm64\.tar\.gz$/i,
-    "macos-x64": /-osx-x64\.tar\.gz$/i,
-    android: /-android\.apk$/i,
-  } as const;
-
-  return release.assets.find(
-    (asset) =>
-      matchers[platform].test(asset.name) &&
-      !/-server-/i.test(asset.name),
-  );
-}
-
-export function getWindowsClientAsset(release: GitHubRelease) {
-  return getClientAsset(release, "windows");
-}
-
-export function formatBytes(bytes: number) {
-  const mb = bytes / 1024 / 1024;
-  return `${mb.toFixed(1)} MB`;
-}
+export const size = (bytes: number) => (bytes / 1e9).toFixed(2) + " GB";

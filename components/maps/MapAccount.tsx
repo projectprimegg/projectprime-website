@@ -51,7 +51,7 @@ export function MapAccountPanel({
     setError(""); setMessage(""); setBusy(true);
     try {
       if (passwordMode) {
-        if (!password) throw new Error("Enter your Hunter License password.");
+        if (!password) throw new Error("Enter your legacy map password.");
         const { error: failure } = await client.auth.signInWithPassword({
           email: email.trim(), password,
         });
@@ -101,12 +101,12 @@ export function MapAccountPanel({
     setBusy(false);
   }
 
-  if (loading) return <div className="panel maps-auth"><p>Checking Hunter License session…</p></div>;
+  if (loading) return <div className="panel maps-auth"><p>Checking map account…</p></div>;
   return (
     <section className="panel maps-auth">
       {session ? (
         <>
-          <span className="mini-tag">HUNTER LICENSE CONNECTED</span>
+          <span className="mini-tag">MAP ACCOUNT CONNECTED</span>
           <h2>{session.user.email || "Guest Hunter"}</h2>
           {session.user.is_anonymous &&
             <p>Guest accounts are tied to this browser until linked. Link a
@@ -115,8 +115,8 @@ export function MapAccountPanel({
             <Link className="button" href={isLicense ? "/license" : "/maps/upload"}>
               {isLicense ? "View Hunter License" : "Publish Map"}
             </Link>
-            <Link className="button button-ghost" href={isLicense ? "/maps/my" : "/license"}>
-              {isLicense ? "My Maps" : "My Hunter License"}
+            <Link className="button button-ghost" href={"/maps/my"}>
+              My Maps
             </Link>
             <button className="button button-ghost" type="button" onClick={signOut}
               disabled={busy}>Sign Out</button>
@@ -124,10 +124,10 @@ export function MapAccountPanel({
         </>
       ) : (
         <>
-          <span className="mini-tag">HUNTER LICENSE // SUPABASE IDENTITY</span>
+          <span className="mini-tag">LEGACY MAP ACCOUNT</span>
           <h2>{isLicense ? "Access your Hunter License." : "Publish with or without an account."}</h2>
           {!isLicense && <div className="maps-auth-alternate">
-            <p>No Hunter License registration is necessary. Continue as a guest
+            <p>No map account registration is necessary. Continue as a guest
               to get a temporary browser-bound map ownership identity.
               Signing out or clearing browser data can permanently lose access
               to your drafts and revisions.</p>
@@ -136,7 +136,7 @@ export function MapAccountPanel({
           </div>}
           <p>{isLicense
             ? "Sign in with your Hunter License."
-            : "Already have a Hunter License? Sign in to keep map ownership across devices."}</p>
+            : "Already have a legacy map account? Sign in to keep map ownership across devices."}</p>
           <form onSubmit={sendEmail}>
             <label htmlFor="map-email">Email address</label>
             <div className="maps-auth-row">
@@ -148,19 +148,19 @@ export function MapAccountPanel({
               </button>
             </div>
             {passwordMode && <>
-              <label htmlFor="map-password">Hunter License password</label>
+              <label htmlFor="map-password">legacy map password</label>
               <input id="map-password" type="password" autoComplete="current-password"
                 required value={password} onChange={event => setPassword(event.target.value)} />
             </>}
           </form>
           <p className="helper">{passwordMode
-            ? "Use the password previously set in-game for this Hunter License."
+            ? "Use your legacy map password. Your current game login is separate."
             : "No password needed. An email link signs you in, or creates a new account if the address is not yet registered."}</p>
           <button type="button" className="text-link maps-auth-mode" disabled={busy}
             onClick={() => { setPasswordMode(!passwordMode); setPassword(""); setError(""); setMessage(""); }}>
             {passwordMode ? "Use an email link instead" : "Already have a password? Sign in with it"}
           </button>
-          <p className="helper">Or use an identity provider already linked to your License:</p>
+          <p className="helper">Or use an identity provider already linked to your map account:</p>
           <div className="hero-actions">
             <button className="button button-ghost" type="button"
               disabled={busy} onClick={() => void oauth("google")}>Google</button>

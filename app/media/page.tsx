@@ -1,43 +1,51 @@
-import { getVideoMetadata, projectPrimeVideos } from "@/lib/videos";
-
-export const metadata = { title: "Media" };
-
-export default async function MediaPage() {
-  const videos = await Promise.all(projectPrimeVideos.map(getVideoMetadata));
-
+import { Player } from "@/components/Theatre";
+import { Hub } from "@/components/Hub";
+import { cookies } from "next/headers";
+import { Page } from "@/components/Frame";
+import { Screens } from "@/components/Gallery";
+import { projectPrimeVideos } from "@/lib/videos";
+export const metadata = { title: "Theatre" };
+export default async function Theatre() {
   return (
-    <main className="page-shell">
-      <section className="page-hero">
-        <span className="eyebrow">PROJECT PRIME MEDIA</span>
-        <h1>Watch Project Prime.</h1>
-        <p>
-          Officially released Project Prime videos, development showcases and gameplay footage.
-        </p>
-      </section>
-
-      <section className="video-grid">
-        {videos.map((video) => (
-          <article className="video-card panel" key={video.id}>
-            <div className="video-frame">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${video.id}`}
-                title={video.title}
-                loading="lazy"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-              />
-            </div>
-            <div className="video-card-copy">
-              <span className="mini-tag">YOUTUBE</span>
-              <h2>{video.title}</h2>
-              <p>{video.author}</p>
-              <a className="text-link" href={video.url} target="_blank" rel="noreferrer">
-                Watch on YouTube →
-              </a>
-            </div>
-          </article>
+    <Page
+      label="Theatre"
+      title="Watch the action"
+      description="Watch a clip, review a local recording or find a replay in the cloud."
+    >
+      <Hub current="/media" />
+      <Player signedIn={(await cookies()).has("__Host-prime-web")} />
+      <h2>In the arena</h2>
+      <Screens />
+      <h2>Watch live in the game</h2>
+      <p>
+        Open Play → Browse Lobbies. Pick a live match and choose Watch. If a
+        room is full, Queue lets you spectate until a seat opens.
+      </p>
+      <h2>Community archive</h2>
+      <p>Earlier Project Prime gameplay and montages on YouTube.</p>
+      <div className="cards">
+        {projectPrimeVideos.map((v, i) => (
+          <a
+            key={v.id}
+            className="archive-link"
+            href={v.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {
+              [
+                "Hade · Montage",
+                "Luigi 63 · PC matches",
+                "Avium · Montage",
+                "The Truth vs Avium",
+                "The Truth vs Kikere · Pro Core",
+                "The Truth vs Kikere · Harvester",
+              ][i]
+            }{" "}
+            ↗
+          </a>
         ))}
-      </section>
-    </main>
+      </div>
+    </Page>
   );
 }

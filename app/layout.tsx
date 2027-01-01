@@ -1,26 +1,27 @@
+import "./features.css";
 import type { Metadata } from "next";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-
 export const metadata: Metadata = {
-  title: {
-    default: "Project Prime",
-    template: "%s | Project Prime",
-  },
-  description: "Project Prime — a community-driven evolution of Metroid Prime Hunters for modern online play.",
+  title: { default: "Project Prime", template: "%s | Project Prime" },
+  description:
+    "Play Project Prime. Explore 26 arenas, master seven multiplayer modes and track your Hunter License.",
   metadataBase: new URL("https://projectprime.gg"),
+  openGraph: { siteName: "Project Prime", images: ["/art/horizon.webp"] },
 };
-
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <div className="site-frame">
-          <SiteHeader />
+        <a href="#content" className="skip">
+          Skip to content
+        </a>
+        <SiteHeader />
+        <div id="content" tabIndex={-1}>
           {children}
-          <SiteFooter />
         </div>
+        <SiteFooter />
       </body>
     </html>
   );

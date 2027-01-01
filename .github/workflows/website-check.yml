@@ -17,6 +17,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Typecheck
         run: npx tsc --noEmit
+      - name: Project Prime integration contracts
+        run: npm run test:prime
       - name: Map API contract tests
         run: npm run test:maps
       - name: Hunter License contract tests

@@ -1,70 +1,48 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { hunterName } from "@/lib/hunterLicense";
-import { getPublicHunter, isPublicHunterId } from "@/lib/publicHunters";
-
-export const dynamic = "force-dynamic";
-export const metadata = { title: "Hunter Career" };
-
-export default async function PublicHunterPage({
+import { Page, StatsBlock, Numbers } from "@/components/Frame";
+import { read, validId, type Profile } from "@/lib/prime";
+export const metadata = { title: "Hunter profile", robots: { index: false } };
+export default async function Hunter({
   params,
-}: { params: Promise<{ hunterId: string }> }) {
+}: {
+  params: Promise<{ hunterId: string }>;
+}) {
   const { hunterId } = await params;
-  if (!isPublicHunterId(hunterId)) notFound();
-  let hunter;
-  try { hunter = await getPublicHunter(hunterId); }
-  catch {
+  if (!validId(hunterId)) notFound();
+  const h = await read<Profile>("/v1/public/profiles/" + hunterId);
+  if (!h?.stats)
     return (
-      <main className="page-shell career-page">
-        <section className="panel maps-message">
-          <h2>Public Hunter service unavailable</h2>
-          <p>Career data could not be loaded right now.</p>
-          <Link className="text-link" href="/hunters">Back to Hunters →</Link>
-        </section>
-      </main>
+      <Page
+        title="Profile unavailable"
+        label="Hunters"
+        description="This Hunter may have a private profile, or their record could not be loaded."
+      >
+        <Link href="/leaderboards" className="gold">
+          Back to standings →
+        </Link>
+      </Page>
     );
-  }
-  // Private/opted-out profiles never resolve publicly, even by prior links.
-  if (!hunter) notFound();
   return (
-    <main className="page-shell career-page">
-      <Link className="text-link maps-back" href="/hunters">← Public Hunters</Link>
-      <section className="panel public-hunter-identity">
-        <span className="eyebrow">PUBLIC HUNTER CAREER</span>
-        <h1>{hunter.display_name}</h1>
-        <p>Favorite Hunter · {hunterName(hunter.favorite_hunter)}</p>
-        <p>Public-by-default Hunter License. Career totals include only
-          eligible server-accepted matches. Private match history is excluded.</p>
-      </section>
-      <section className="license-section">
-        <div className="license-section-heading">
-          <span className="eyebrow">TRUSTED CAREER TOTALS</span>
-          <h2>Career statistics</h2>
-        </div>
-        <div className="license-stats">
-          {[
-            ["Matches", hunter.matches.toLocaleString("en-US")],
-            ["Wins", hunter.wins.toLocaleString("en-US")],
-            ["Losses", hunter.losses.toLocaleString("en-US")],
-            ["Win Rate", hunter.win_rate.toFixed(1) + "%"],
-            ["Kills", hunter.kills.toLocaleString("en-US")],
-            ["Deaths", hunter.deaths.toLocaleString("en-US")],
-            ["K/D", hunter.kd.toFixed(2)],
-            ["Assists", hunter.assists.toLocaleString("en-US")],
-            ["Headshots", hunter.headshots.toLocaleString("en-US")],
-            ["Damage", hunter.damage.toLocaleString("en-US")],
-            ["Octolith Scores", hunter.octolith_scores.toLocaleString("en-US")],
-            ["Nodes Captured", hunter.nodes_captured.toLocaleString("en-US")],
-          ].map(([label, value]) => (
-            <div className="panel license-stat" key={label}>
-              <span>{label}</span><strong>{value}</strong>
-            </div>
-          ))}
-        </div>
-      </section>
-      <p className="helper">Personal match history, account identity, email and
-        cosmetic inventory stay private even when a Hunter shares this page.</p>
-      <Link className="button button-ghost" href="/leaderboards">View Leaderboards</Link>
-    </main>
+    <Page
+      label="Hunter profile"
+      title={h.name}
+      description={h.title || h.rankName}
+    >
+      <Link className="gold" href="/leaderboards">
+        ← Standings
+      </Link>
+      <Numbers
+        items={{ Level: h.level, Prestige: h.prestige, Stars: h.stars }}
+      />
+      <StatsBlock stats={h.stats} mastery={[...h.hunters, ...h.weapons]} />
+      <h2>Achievements</h2>
+      <p>
+        {h.achievements
+          .filter((a) => a.unlocked)
+          .map((a) => a.name)
+          .join(" · ") || "None unlocked yet."}
+      </p>
+    </Page>
   );
 }

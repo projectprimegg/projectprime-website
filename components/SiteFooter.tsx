@@ -1,19 +1,31 @@
 import Link from "next/link";
-
 export function SiteFooter() {
   return (
-    <footer className="site-footer">
-      <div>
-        <strong>PROJECT PRIME</strong>
-        <p>Built by and for the Metroid Prime Hunters community.</p>
+    <footer className="wrap">
+      <div className="row">
+        <Link href="/" className="brand">
+          <img src="/mark.svg" width="32" height="30" alt="" />
+          Project Prime
+        </Link>
+        <div className="links">
+          <Link href="/download">Installation help</Link>
+          <Link href="/forge">Arena Forge</Link>
+          <Link href="/armory">Armory</Link>
+          <Link href="/tournaments">Tournaments</Link>
+          <Link href="/join">Join a lobby</Link>
+          <a
+            href="https://discord.gg/sudbyZMZh3"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Discord ↗
+          </a>
+        </div>
       </div>
-      <div className="footer-links">
-        <Link href="/game">Game</Link>
-        <Link href="/download">Download</Link>
-        <a href="https://discord.gg/sudbyZMZh3" target="_blank" rel="noreferrer">Discord</a>
-        <Link href="/community">Community</Link>
-      </div>
-      <p className="legal">Project Prime is a community project. Additional legal and attribution information will be added before public launch.</p>
+      <p>
+        Community project for Metroid Prime Hunters players. You supply your own
+        game files. Project Prime is independent of Nintendo.
+      </p>
     </footer>
   );
 }

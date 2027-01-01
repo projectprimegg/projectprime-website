@@ -1,24 +1,13 @@
-import { NextResponse } from "next/server";
-import {
-  RELEASES_PAGE,
-  getLatestProjectPrimeRelease,
-  getWindowsClientAsset,
-} from "@/lib/projectPrimeRelease";
-
+import { currentRelease } from "@/lib/projectPrimeRelease";
 export async function GET() {
-  try {
-    const release = await getLatestProjectPrimeRelease();
-    const asset = getWindowsClientAsset(release);
-
-    if (!asset) {
-      return NextResponse.redirect(release.html_url, 307);
-    }
-
-    return NextResponse.redirect(asset.browser_download_url, 307);
-  } catch {
-    return NextResponse.redirect(
-      RELEASES_PAGE,
-      307,
-    );
-  }
+  const release = await currentRelease();
+  return release
+    ? new Response(null, {
+        status: 307,
+        headers: { Location: release.url, "Cache-Control": "no-store" },
+      })
+    : new Response("Launcher unavailable. Retry from the Download page.", {
+        status: 503,
+        headers: { "Retry-After": "60" },
+      });
 }

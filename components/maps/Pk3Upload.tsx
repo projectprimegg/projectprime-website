@@ -129,12 +129,12 @@ export function Pk3Upload({ embedded = false }: { embedded?: boolean } = {}) {
   }
 
   if (loading) return <section id={embedded ? "pk3-upload" : undefined}
-    className="panel maps-upload pk3-upload">Checking Hunter License…</section>;
+    className="panel maps-upload pk3-upload">Checking legacy map account…</section>;
   if (!session) return embedded ? (
     <section id="pk3-upload" className="panel maps-upload pk3-upload">
       <span className="mini-tag">QUAKE SOURCE // AUTOMATED CONVERSION</span>
       <h2>Convert .pk3 to Project Prime.</h2>
-      <p>Sign in with the Hunter License form above to convert and publish
+      <p>Sign in with the legacy map account form above to convert and publish
         Quake maps without leaving this page.</p>
     </section>
   ) : <MapAccountPanel />;
@@ -248,7 +248,7 @@ export function Pk3Upload({ embedded = false }: { embedded?: boolean } = {}) {
         href={"/maps/" + publishedId}>View published map →</Link>}
 
       <p className="helper">
-        Source uploads and conversion jobs remain private to your Hunter License.
+        Source uploads and conversion jobs remain private to your legacy map account.
         Re-select the same .pk3 and use Resume if your connection drops.
         Successful conversion does not guarantee competitive map balance or
         visual parity; test the map in Project Prime before public distribution.

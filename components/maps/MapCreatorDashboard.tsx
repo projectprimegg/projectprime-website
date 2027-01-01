@@ -84,7 +84,7 @@ export function MapCreatorDashboard() {
       : revision.package.listed ? "Published" : "Unlisted";
   }
 
-  if (authLoading) return <section className="panel maps-auth"><p>Checking Hunter License…</p></section>;
+  if (authLoading) return <section className="panel maps-auth"><p>Checking legacy map account…</p></section>;
   if (!session) return <MapAccountPanel />;
 
   return (
