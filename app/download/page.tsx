@@ -1,8 +1,10 @@
+import { metadataFor } from "@/lib/pages";
+export const metadata = metadataFor("/download");
+import { CopyButton } from "@/components/CopyButton";
 import { currentRelease, size } from "@/lib/projectPrimeRelease";
 import { Page, Unavailable } from "@/components/Frame";
 import { Setup } from "@/components/Setup";
 import Link from "next/link";
-export const metadata = { title: "Download" };
 export const revalidate = 300;
 export default async function Download() {
   const r = await currentRelease();
@@ -17,7 +19,7 @@ export default async function Download() {
           <div>
             <h3>Windows launcher</h3>
             <p>
-              Preview {r.sequence} · Launcher {r.revision} · ZIP
+              Preview {r.sequence} · Launcher {r.revision} · Windows ZIP
             </p>
           </div>
           <a className="btn" href={r.url}>
@@ -30,9 +32,14 @@ export default async function Download() {
       {r && (
         <>
           <p className="sub">
-            Game download {size(r.download)} · Installed files{" "}
-            {size(r.installed)} · Allow extra space for staging and updates.
+            {r.revision === 13 ? "Launcher ZIP 77 MB · " : ""}Game download{" "}
+            {size(r.download)} · Installed files {size(r.installed)} · Allow
+            extra space for staging and updates.
           </p>
+          <CopyButton
+            label="Copy Windows download link"
+            value="https://projectprime.gg/api/download/latest/windows"
+          />
           <details>
             <summary>Verify the launcher ZIP</summary>SHA-256 from the signed
             release feed<code>{r.sha256}</code>

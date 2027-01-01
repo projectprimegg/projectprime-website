@@ -1,17 +1,17 @@
 @font-face {
   font-family: Speed;
   font-display: swap;
-  src: url(/fonts/BarlowCondensed-ExtraBoldItalic.ttf);
+  src: url(/fonts/BarlowCondensed-ExtraBoldItalic.woff2);
 }
 @font-face {
   font-family: UI;
   font-display: swap;
-  src: url(/fonts/Inter-Regular.ttf);
+  src: url(/fonts/Inter-Regular.woff2);
 }
 @font-face {
   font-family: Label;
   font-display: swap;
-  src: url(/fonts/BarlowCondensed-SemiBold.ttf);
+  src: url(/fonts/BarlowCondensed-SemiBold.woff2);
 }
 * {
   box-sizing: border-box;
@@ -208,7 +208,7 @@ h1 {
   margin: 28px 0 26px -0.025em;
 }
 h1 span {
-  font: 0.43em/.95 Speed;
+  font: 0.43em/0.95 Speed;
   display: block;
   letter-spacing: 0.115em;
   margin-left: 0.075em;

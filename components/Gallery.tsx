@@ -1,14 +1,34 @@
 "use client";
-import { useState, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import {
-  arenas,
-  art,
-  supports,
-  modes,
-  rules,
-  type Mode,
-  captures,
-} from "@/lib/arenas";
+  available,
+  roster,
+  pools,
+  poolOf,
+  cooperative,
+  extra,
+} from "@/lib/discovery";
+import { useState, useRef } from "react";
+import { arenas, art, modes, rules, captures } from "@/lib/arenas";
+const allRules: Record<string, string> = { ...rules, ...cooperative, ...extra };
+const allModes = Object.keys(allRules);
+export function Thumbnail({ src }: { src: string }) {
+  return (
+    <img
+      alt=""
+      loading="lazy"
+      src={"/thumbs" + src}
+      srcSet={
+        "/thumbs" +
+        src.replace(".webp", "-sm.webp") +
+        " 360w, /thumbs" +
+        src +
+        " 640w"
+      }
+      sizes="(max-width:620px) 90vw, (max-width:1120px) 44vw, 29vw"
+    />
+  );
+}
 type Photo = { src: string; name: string };
 function Gallery({
   images,
@@ -19,6 +39,7 @@ function Gallery({
   arena?: boolean;
   hero?: boolean;
 }) {
+  const [viewing, view] = useState(false);
   const [index, set] = useState(0),
     ref = useRef<HTMLDialogElement>(null);
   const step = (n: number) =>
@@ -26,6 +47,7 @@ function Gallery({
   const active = images[index];
   function open(i: number) {
     set(i);
+    view(true);
     ref.current?.showModal();
   }
   return (
@@ -49,7 +71,7 @@ function Gallery({
         <div className="grid">
           {images.map(({ name, src }, i) => (
             <button className="tile" key={src} onClick={() => open(i)}>
-              <img alt="" loading="lazy" src={src} />
+              <Thumbnail src={src} />
               <b>{name}</b>
               <span className="arrow" aria-hidden="true">
                 ↗
@@ -59,6 +81,7 @@ function Gallery({
         </div>
       )}
       <dialog
+        onClose={() => view(false)}
         ref={ref}
         aria-label={arena ? "Arena details" : "Gameplay images"}
         onKeyDown={(e) => {
@@ -66,7 +89,7 @@ function Gallery({
           if (e.key === "ArrowRight") step(1);
         }}
       >
-        {active && (
+        {active && viewing && (
           <>
             <div className="row">
               <span className="kicker">
@@ -112,7 +135,9 @@ function Gallery({
               )}
             </div>
             {arena && (
-              <p>{modes.filter((m) => supports(active.name, m)).join(" · ")}</p>
+              <p>
+                {allModes.filter((m) => available(active.name, m)).join(" · ")}
+              </p>
             )}
           </>
         )}
@@ -153,11 +178,11 @@ export function Hero() {
         <div className="herofoot">
           <div className="tags">
             <span>
-              <b>{arenas.length}</b> arenas
+              <b>{arenas.length}</b> native arenas
             </span>
             <i />
             <span>
-              <b>{modes.length}</b> multiplayer modes
+              <b>{modes.length}</b> classic modes
             </span>
             <i />
             <span>Local &amp; online</span>
@@ -189,59 +214,112 @@ export function Hero() {
 export function Screens() {
   return <Gallery images={captures} />;
 }
-export function ArenaBrowser({ initial = "" }: { initial?: string }) {
-  const [query, search] = useState(""),
-    [mode, filter] = useState<Mode | "">(
-      modes.find((m) => m === initial) || "",
-    );
-  const matches = arenas.filter(
+export function ArenaBrowser() {
+  const params = useSearchParams(),
+    pool = pools.find((x) => x === params.get("collection")) || "Native";
+  const mode = allModes.find((m) => m === params.get("mode")) || "";
+  const query = params.get("q")?.slice(0, 80) || "";
+  const team =
+    !!mode &&
+    roster.some((n) => available(n, mode, true)) &&
+    params.get("team") === "1";
+  function update(fields: Record<string, string>, push = false) {
+    const url = new URL(location.href);
+    for (const [k, v] of Object.entries(fields))
+      if (v) url.searchParams.set(k, v);
+      else url.searchParams.delete(k);
+    window.history[push ? "pushState" : "replaceState"](null, "", url);
+  }
+  const all = roster.filter((n) => poolOf(n) === pool);
+  const matches = all.filter(
     (n) =>
       n.toLowerCase().includes(query.trim().toLowerCase()) &&
-      (!mode || supports(n, mode)),
+      (!mode || available(n, mode, team)),
   );
   return (
-    <>
+    <section>
+      <div className="pills">
+        {pools.map((p) => (
+          <button
+            key={p}
+            aria-pressed={p === pool}
+            onClick={() => update({ collection: p, q: "" }, true)}
+          >
+            {p} · {roster.filter((n) => poolOf(n) === p).length}
+          </button>
+        ))}
+      </div>
+      {pool !== "Native" && (
+        <p className="notice">
+          Installed {pool} arenas appear automatically in non-ranked play. Check
+          your game’s installed content before hosting.
+        </p>
+      )}
       <div className="filters">
         <label>
           Search arenas
           <input
             type="search"
-            placeholder="Arena name"
             value={query}
-            onChange={(e) => search(e.target.value)}
+            maxLength={80}
+            placeholder="Arena name"
+            onChange={(e) => update({ q: e.target.value })}
           />
         </label>
         <label>
           Game mode
           <select
             value={mode}
-            onChange={(e) => filter(e.target.value as Mode | "")}
+            onChange={(e) => update({ mode: e.target.value, team: "" }, true)}
           >
             <option value="">All modes</option>
-            {modes.map((m) => (
+            {allModes.map((m) => (
               <option key={m}>{m}</option>
             ))}
           </select>
         </label>
+        {mode && roster.some((n) => available(n, mode, true)) && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={team}
+              onChange={(e) =>
+                update({ team: e.target.checked ? "1" : "" }, true)
+              }
+            />
+            Team variant
+          </label>
+        )}
         <button
           className="outline"
-          onClick={() => {
-            search("");
-            filter("");
-          }}
+          onClick={() =>
+            update({ mode: "", q: "", team: "", collection: "" }, true)
+          }
         >
           Reset
         </button>
       </div>
       <p role="status">
-        {matches.length} of {arenas.length} arenas{mode && " · " + rules[mode]}
-        {!matches.length && " · Clear a filter or try another arena name."}
+        {matches.length} of {all.length} arenas{mode && " · " + allRules[mode]}
+        {!matches.length && " · Clear a filter or choose another collection."}
       </p>
-      <Gallery
-        key={mode + ":" + query}
-        images={matches.map((name) => ({ name, src: art(name) }))}
-        arena
-      />
-    </>
+      {pool === "Native" ? (
+        <Gallery
+          key={mode + query + team}
+          images={matches.map((name) => ({ name, src: art(name) }))}
+          arena
+        />
+      ) : (
+        <div className="cards">
+          {matches.map((n) => (
+            <article key={n}>
+              <span className="tag">{pool}</span>
+              <h3>{n.split(" · ")[1]}</h3>
+              <p>{allModes.filter((m) => available(n, m)).join(" · ")}</p>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

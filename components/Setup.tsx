@@ -45,12 +45,18 @@ export function Setup() {
             <strong>ProjectPrimeLauncher.exe</strong>.
           </li>
           <li>
-            Choose <strong>Install game</strong> or <strong>Locate game</strong>{" "}
-            and select your own .nds file.
+            Choose <strong>Install game</strong> to download Project Prime. If
+            you already have it, choose <strong>Locate game</strong> and select
+            the folder containing the installed game.
           </li>
           <li>
-            Use <strong>Set up account</strong> for online progress or continue
-            without one for local play.
+            On <strong>Game files</strong>, extract your own USA 1.1 Hunters
+            file if it’s in an archive. Select <strong>Choose .nds file</strong>{" "}
+            and pick the extracted file.
+          </li>
+          <li>
+            On <strong>Play</strong>, use <strong>Set up account</strong> for
+            online progress or continue without one for local play.
           </li>
           <li>
             Choose <strong>Import and play</strong>. Start with Practice or

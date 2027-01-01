@@ -89,6 +89,14 @@ export type DuelRow = {
   isYou: boolean;
 };
 export type Receipt = {
+  won: boolean;
+  draw: boolean;
+  completedAt: number;
+  mode: string;
+  objectiveCaptures: number;
+  objectiveTicks: number;
+  placement: number;
+  endReason: string;
   eligible: boolean;
   reason: string;
   ratingBefore: number;

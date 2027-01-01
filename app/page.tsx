@@ -1,5 +1,10 @@
+import { metadataFor } from "@/lib/pages";
+export const metadata = {
+  ...metadataFor("/"),
+  title: { absolute: "Project Prime" },
+};
 import Link from "next/link";
-import { Hero, Screens } from "@/components/Gallery";
+import { Hero, Screens, Thumbnail } from "@/components/Gallery";
 import { Events } from "@/components/Frame";
 import { art } from "@/lib/arenas";
 export const revalidate = 60;
@@ -31,10 +36,8 @@ export default function Home() {
         <div className="grid">
           {["Capture", "Bounty", "Nodes"].map((m, i) => (
             <Link className="tile" key={m} href={"/maps?mode=" + m}>
-              <img
+              <Thumbnail
                 src={art(["Sic Transit", "Alinos Gateway", "Sanctorus"][i])}
-                alt=""
-                loading="lazy"
               />
               <b>{m}</b>
               <span className="arrow">↗</span>

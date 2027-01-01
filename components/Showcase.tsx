@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 const Model = dynamic(() => import("./Model"), {
   ssr: false,
@@ -50,34 +51,101 @@ const lineup = [
   ],
 ];
 export function Showcase() {
-  const [hunter, choose] = useState(0),
-    [weapon, change] = useState(false),
+  const params = useSearchParams(),
+    hunter = Math.max(
+      0,
+      lineup.findIndex(
+        ([n]) => n.toLowerCase() === params.get("hunter")?.toLowerCase(),
+      ),
+    ),
+    weapon = params.get("view") === "cannon",
     [name, form, affinity, tip] = lineup[hunter];
+  const studio = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const sync = () => setFull(document.fullscreenElement === studio.current);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFull(false);
+    };
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      document.removeEventListener("keydown", esc);
+    };
+  }, []);
+  async function expand() {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+    if (full) {
+      setFull(false);
+      return;
+    }
+    try {
+      await studio.current!.requestFullscreen();
+    } catch {
+      setFull(true);
+    }
+  }
+  function select(i: number, cannon: boolean) {
+    const url = new URL(location.href);
+    url.searchParams.set("hunter", lineup[i][0].toLowerCase());
+    if (cannon) url.searchParams.set("view", "cannon");
+    else url.searchParams.delete("view");
+    url.hash = "showcase";
+    history.pushState(null, "", url);
+  }
   return (
     <section className="showcase" id="showcase">
       <div className="kicker">Interactive models</div>
       <h2>Hunter roster</h2>
       <div className="pills">
         {lineup.map(([n], i) => (
-          <button key={n} aria-pressed={i === hunter} onClick={() => choose(i)}>
+          <button
+            key={n}
+            aria-pressed={i === hunter}
+            onClick={() => select(i, weapon)}
+          >
             {n}
           </button>
         ))}
       </div>
-      <div className="studio">
-        <Model key={name + weapon} name={name} weapon={weapon} />
-        <div className="bio">
+      <div className={full ? "studio expanded" : "studio"} ref={studio}>
+        <div className="modelColumn">
           <div className="tabs">
             {["Hunter", "Arm cannon"].map((title, i) => (
               <button
                 key={title}
-                onClick={() => change(!!i)}
+                onClick={() => select(hunter, !!i)}
                 aria-pressed={weapon === !!i}
               >
                 {title}
               </button>
             ))}
           </div>
+          <button className="expand" onClick={expand}>
+            {full ? "Exit fullscreen" : "Fullscreen"}
+          </button>
+          {full && (
+            <label className="swapHunter">
+              Hunter
+              <select
+                value={hunter}
+                onChange={(e) => select(Number(e.target.value), weapon)}
+              >
+                {lineup.map(([n], i) => (
+                  <option key={n} value={i}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <Model key={name + weapon} name={name} weapon={weapon} />
+        </div>
+        <div className="bio">
           <h3>{name}</h3>
           <p>{tip}</p>
           <dl>

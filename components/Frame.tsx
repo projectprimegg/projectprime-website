@@ -1,12 +1,7 @@
+import { EventTime } from "./EventTime";
 import { ServiceStatus } from "./ServiceStatus";
 import Link from "next/link";
-import {
-  date,
-  getNight,
-  getSeason,
-  type Mastery,
-  type Stats,
-} from "@/lib/prime";
+import { date, getNight, getSeason, type Stats } from "@/lib/prime";
 export function Page({
   label,
   title,
@@ -49,13 +44,7 @@ export function Numbers({ items }: { items: Record<string, number | string> }) {
     </dl>
   );
 }
-export function StatsBlock({
-  stats,
-  mastery,
-}: {
-  stats: Stats;
-  mastery: Mastery[];
-}) {
+export function StatsBlock({ stats }: { stats: Stats }) {
   return (
     <>
       <Numbers
@@ -65,25 +54,21 @@ export function StatsBlock({
           Kills: stats.kills,
           Deaths: stats.deaths,
           Assists: stats.assists,
-          Headshots: stats.headshots,"K/D":stats.deaths?(stats.kills/stats.deaths).toFixed(2):"—","Win rate":stats.matches?Math.round(stats.wins*100/stats.matches)+"%":"—",Accuracy:stats.shotsFired?(100*stats.shotsHit/stats.shotsFired).toFixed(1)+"%":"—",Damage:stats.damage??"—","Hours played":stats.secondsPlayed?(stats.secondsPlayed/3600).toFixed(1):"—", Bounties:stats.bounties??"—",
+          Headshots: stats.headshots,
+          "K/D": stats.deaths ? (stats.kills / stats.deaths).toFixed(2) : "—",
+          "Win rate": stats.matches
+            ? Math.round((stats.wins * 100) / stats.matches) + "%"
+            : "—",
+          Accuracy: stats.shotsFired
+            ? ((100 * stats.shotsHit) / stats.shotsFired).toFixed(1) + "%"
+            : "—",
+          Damage: stats.damage ?? "—",
+          "Hours played": stats.secondsPlayed
+            ? (stats.secondsPlayed / 3600).toFixed(1)
+            : "—",
+          Bounties: stats.bounties ?? "—",
         }}
       />
-      {mastery.some((x) => x.level || x.kills) && (
-        <>
-          <h2>Mastery</h2>
-          <div className="cards">
-            {mastery
-              .filter((x) => x.level || x.kills)
-              .sort((a, b) => b.level - a.level || b.kills - a.kills)
-              .slice(0, 6)
-              .map((x) => (
-                <article key={x.name}>
-                  <h3>{x.name}</h3>Level {x.level} · {x.kills} kills
-                </article>
-              ))}
-          </div>
-        </>
-      )}
     </>
   );
 }
@@ -106,17 +91,7 @@ export async function Events() {
         {night?.playlist ? (
           <>
             <h3>{night.playlist.name}</h3>
-            <p>
-              {new Date(night.startsAt * 1000).toLocaleString("en-GB", {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-                hour: "2-digit",
-                minute: "2-digit",
-                timeZone: "UTC",
-              })}{" "}
-              – {new Date(night.endsAt * 1000).toISOString().slice(11, 16)} UTC
-            </p>
+            <EventTime start={night.startsAt} end={night.endsAt} />
             <p>{night.playlist.description}</p>
           </>
         ) : (

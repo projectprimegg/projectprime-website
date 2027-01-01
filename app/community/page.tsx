@@ -1,3 +1,5 @@
+import { metadataFor } from "@/lib/pages";
+export const metadata = metadataFor("/community");
 import { Suspense } from "react";
 import { Hub } from "@/components/Hub";
 import Link from "next/link";
@@ -9,7 +11,6 @@ import {
   type Tournament,
   validId,
 } from "@/lib/prime";
-export const metadata = { title: "Community" };
 export default function Community() {
   return (
     <Page

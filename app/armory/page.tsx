@@ -1,3 +1,4 @@
+import { loadout } from "@/components/Equipment";
 import { account } from "@/lib/session";
 import { Page, Unavailable } from "@/components/Frame";
 import { Hub, SignIn } from "@/components/Hub";
@@ -12,11 +13,7 @@ export default async function Store() {
   ]);
   const p = profile.data?.profile;
   return (
-    <Page
-      label="Equipment"
-      title="Armory"
-      description="Spend Salvage and choose what to wear in your next match."
-    >
+    <Page label="Equipment" title="Armory">
       <Hub current="/armory" />
       {!profile.status || profile.status === 401 ? (
         <SignIn />
@@ -26,49 +23,44 @@ export default async function Store() {
         <>
           <Armory
             catalog={profile.data.catalog}
-            equipped={[
-              p.equippedBanner,
-              p.equippedBorder,
-              p.equippedArmor,
-              p.equippedWeapon,
-              p.equippedEmblem,
-              p.equippedElimination,
-            ].filter(Boolean)}
+            equipped={loadout(p)}
             owned={p.ownedItemIds}
             balance={p.salvage}
           />
-          <h2>Store activity</h2>
-          {!history.data ? (
-            <Unavailable href="/armory" />
-          ) : !history.data.length ? (
-            <p>No store activity.</p>
-          ) : (
-            <div className="table">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Action</th>
-                    <th>Item</th>
-                    <th>Salvage</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {history.data.map((h) => (
-                    <tr key={h.sequence}>
-                      <td>{date(h.occurredAt)}</td>
-                      <td>{h.kind}</td>
-                      <td>
-                        {profile.data?.catalog.find((c) => c.id === h.itemId)
-                          ?.name || h.itemId}
-                      </td>
-                      <td>{fmt(h.salvageDelta)}</td>
+          <details>
+            <summary>Store activity</summary>
+            {!history.data ? (
+              <Unavailable href="/armory" />
+            ) : !history.data.length ? (
+              <p>No store activity.</p>
+            ) : (
+              <div className="table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Action</th>
+                      <th>Item</th>
+                      <th>Salvage</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  </thead>
+                  <tbody>
+                    {history.data.map((h) => (
+                      <tr key={h.sequence}>
+                        <td>{date(h.occurredAt)}</td>
+                        <td>{h.kind}</td>
+                        <td>
+                          {profile.data?.catalog.find((c) => c.id === h.itemId)
+                            ?.name || h.itemId}
+                        </td>
+                        <td>{fmt(h.salvageDelta)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </details>
         </>
       )}
     </Page>

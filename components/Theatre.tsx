@@ -15,12 +15,14 @@ const sample = {
   title: "Capture the Flag · Flag toss",
   url: "/art/flag-toss.mp4",
 };
+class Expired extends Error {}
 async function request(body: object) {
   const r = await fetch("/api/replays", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  if (r.status === 401) throw new Expired();
   if (!r.ok)
     throw Error(
       (await r.json().catch(() => null))?.error || "Theatre is offline.",
@@ -28,6 +30,8 @@ async function request(body: object) {
   return r;
 }
 export function Player({ signedIn }: { signedIn: boolean }) {
+  const [expired, expire] = useState(false),
+    [fileError, report] = useState("");
   const [media, setMedia] = useState<{
     title: string;
     url?: string;
@@ -56,6 +60,11 @@ export function Player({ signedIn }: { signedIn: boolean }) {
     try {
       await fn();
     } catch (e) {
+      if (e instanceof Expired) {
+        expire(true);
+        list(undefined);
+        return;
+      }
       setMessage(
         e instanceof Error ? e.message : "Could not load this replay.",
       );
@@ -71,6 +80,7 @@ export function Player({ signedIn }: { signedIn: boolean }) {
     });
   }
   async function open(blob: Blob, title: string, recording: boolean) {
+    report("");
     setMedia(
       recording
         ? { title, data: await parseRecording(blob) }
@@ -116,7 +126,7 @@ export function Player({ signedIn }: { signedIn: boolean }) {
             controls
             preload="metadata"
             onError={() =>
-              setMessage(
+              report(
                 "Video unavailable. Try an MP4 or WebM supported by this browser.",
               )
             }
@@ -124,8 +134,14 @@ export function Player({ signedIn }: { signedIn: boolean }) {
         )}
       </div>
       <div className="block">
+        <h3>Watch on this device</h3>
+        <p>
+          MP4 and WebM play as video. Current .ppr files show a timeline, with
+          player positions for portable community highlights. Use the game for
+          3D playback and Director projects. Local files stay on this device.
+        </p>
         <label>
-          Open a recording or video
+          Local video or replay
           <input
             disabled={busy}
             type="file"
@@ -134,25 +150,28 @@ export function Player({ signedIn }: { signedIn: boolean }) {
               const f = e.target.files?.[0];
               e.target.value = "";
               if (!f) return;
+              report("");
               run(async () => {
-                if (!/\.(ppr|mp4|webm)$/i.test(f.name))
-                  throw Error("Choose a .ppr, .mp4 or .webm file.");
-                await open(f, f.name, /\.ppr$/i.test(f.name));
+                try {
+                  if (!/\.(ppr|mp4|webm)$/i.test(f.name)) throw Error();
+                  await open(f, f.name, /\.ppr$/i.test(f.name));
+                } catch {
+                  report(
+                    "Could not open this file. Choose a supported MP4, WebM or a current .ppr recording with a saved timeline.",
+                  );
+                }
               });
             }}
           />
         </label>
-        <p>
-          Files stay on this device. Scrub through .ppr highlights and
-          eliminations, or watch player positions in portable community
-          recordings. Open Theatre in the game for 3D playback.
-        </p>
+        {fileError && <p role="alert">{fileError}</p>}
         {media !== sample && (
           <button
             className="small"
             disabled={busy}
             onClick={() => {
               setMedia(sample);
+              report("");
               setMessage("");
             }}
           >
@@ -161,7 +180,11 @@ export function Player({ signedIn }: { signedIn: boolean }) {
         )}
       </div>
       <h2>Replay cloud</h2>
-      {!signedIn ? (
+      <p role="status">{busy ? "Loading…" : message}</p>
+      {expired && (
+        <p>Your session expired. Sign in again to open the cloud library.</p>
+      )}
+      {!signedIn || expired ? (
         <SignIn />
       ) : (
         <>
@@ -206,7 +229,7 @@ export function Player({ signedIn }: { signedIn: boolean }) {
                     </div>
                     <h3>{item.title}</h3>
                     {item.kind === "project" || item.bytes > 67108864 ? (
-                      <p>Open projects and files over 64 MB in the game.</p>
+                      <p>Open projects and files over 64 MiB in the game.</p>
                     ) : (
                       <button
                         disabled={busy}
@@ -247,7 +270,6 @@ export function Player({ signedIn }: { signedIn: boolean }) {
           )}
         </>
       )}
-      <p role="status">{busy ? "Loading…" : message}</p>
     </section>
   );
 }

@@ -1,7 +1,8 @@
+import { metadataFor } from "@/lib/pages";
+export const metadata = metadataFor("/news");
 import Link from "next/link";
 import { currentRelease } from "@/lib/projectPrimeRelease";
 import { Page, Unavailable, Events } from "@/components/Frame";
-export const metadata = { title: "News" };
 export const revalidate = 60;
 export default async function News() {
   const r = await currentRelease();

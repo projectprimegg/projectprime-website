@@ -26,7 +26,7 @@ export default async function MapDetails({
   try {
     [map, revisions] = await Promise.all([
       getCommunityMap(mapId),
-      getCommunityRevisions(mapId),
+      getCommunityRevisions(mapId).catch(() => []),
     ]);
   } catch {
     return (

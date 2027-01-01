@@ -58,16 +58,19 @@ export default function Model({
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     const mat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      metalness: 0.14,
-      roughness: 0.65,
+      metalness: weapon ? 0.24 : 0.14,
+      roughness: weapon ? 0.51 : 0.65,
       side: THREE.DoubleSide,
     });
     const object = new THREE.Mesh(new THREE.BufferGeometry(), mat);
-    scene.add(object, new THREE.HemisphereLight(0xfff8ee, 0x97a7be, 1.65));
+    scene.add(
+      object,
+      new THREE.HemisphereLight(0xfff8ee, 0xbacde0, weapon ? 2.35 : 1.68),
+    );
     for (const [x, y, z, c, power] of [
       [3, 5, 4, 0xffebc3, 2.2],
-      [-3, 2, -3, 0x9bdcff, 3.5],
-      [-3, 0, 3, 0xe2eaff, 1.3],
+      [-3, 2, -3, 0x9bdcff, 4.4],
+      [-3, 0, 3, 0xe2eaff, 1.55],
     ]) {
       const light = new THREE.DirectionalLight(c, power);
       light.position.set(x, y, z);

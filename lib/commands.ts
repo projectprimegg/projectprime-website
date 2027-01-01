@@ -135,3 +135,17 @@ export function inspectDraft(source: string, prefab: boolean) {
     throw Error("An arena needs at least two player starts.");
   return { title: String(d.Title), pieces: d.Pieces.length, spawns };
 }
+
+// Browser sends the original bytes. Only the game service requires a JSON envelope.
+export function publication(source: string, prefab: boolean) {
+  const draft = inspectDraft(source, prefab);
+  const request = { action: "publish", source, prefab, offset: 0 };
+  if (
+    new TextEncoder().encode(JSON.stringify(request)).byteLength >
+    6 * 1024 * 1024
+  )
+    throw new Error(
+      "This draft exceeds the game service’s transfer limit. Reduce it in Forge and try again.",
+    );
+  return { draft, request };
+}

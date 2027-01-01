@@ -1,3 +1,4 @@
+import { duration, outcome, readable, reasonText } from "@/lib/results";
 import Link from "next/link";
 import { Page, Numbers, Unavailable } from "@/components/Frame";
 import { account } from "@/lib/session";
@@ -21,22 +22,32 @@ export default async function Report({
   );
   const [result, history] = await Promise.all([
     account<Receipt>("progression/matches/" + encodeURIComponent(matchId)),
-    account<History>("progression/history?limit=10&offset=" + (n - 1) * 10),
+    account<History>("progression/history?limit=50&offset=" + (n > 5 ? 50 : 0)),
   ]);
-  const m = history.data?.entries.find((e) => e.matchId === matchId),
-    r = result.data;
+  const r = result.data;
+  let m = history.data?.entries.find((e) => e.matchId === matchId);
+  if (!m && r && history.data && (history.data.total > 50 || n > 5)) {
+    const other = await account<History>(
+      "progression/history?limit=50&offset=" + (n > 5 ? 0 : 50),
+    );
+    m = other.data?.entries.find((e) => e.matchId === matchId);
+  }
   return (
     <Page
       label="Private match report"
       title={m?.map || "Match report"}
       description={
-        m &&
-        [
-          date(m.completedAt),
-          m.mode,
-          m.hunterId,
-          m.draw ? "Draw" : m.won ? "Victory" : "Defeat",
-        ].join(" · ")
+        m || r
+          ? [
+              date((m || r)!.completedAt),
+              readable(m?.mode || r?.mode),
+              readable(m?.hunterId),
+              outcome(m, r),
+              m?.duration ? duration(m.duration) : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : undefined
       }
     >
       <Link href={"/license?page=" + n + "#history"} className="gold">
@@ -52,6 +63,8 @@ export default async function Report({
               Headshots: m.headshots,
               Score: m.score,
               Placement: m.placement || "—",
+              "Objective captures": m.objectiveCaptures ?? 0,
+              "Control ticks": m.objectiveTicks ?? 0,
             }}
           />
           <p>{m.medals?.join(" · ")}</p>
@@ -68,6 +81,7 @@ export default async function Report({
         />
       ) : (
         <>
+          {r.endReason && <p>Round ended · {readable(r.endReason)}</p>}
           <h2>Rewards</h2>
           <Numbers
             items={{
@@ -77,9 +91,7 @@ export default async function Report({
               "Bonus Salvage": r.bonusSalvage,
             }}
           />
-          {!r.eligible && (
-            <p>{r.reason || "This round was ineligible for progression."}</p>
-          )}
+          {!r.eligible && <p>{reasonText(r.reason)}</p>}
           {r.ranked && (
             <p>
               Rating {r.ratingBefore} → {r.ratingAfter}

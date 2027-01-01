@@ -1,8 +1,9 @@
+import { metadataFor } from "@/lib/pages";
+export const metadata = metadataFor("/forge");
 import { Page } from "@/components/Frame";
 import { Hub, SignIn } from "@/components/Hub";
 import { account } from "@/lib/session";
 import Forge from "@/components/Forge";
-export const metadata = { title: "Arena Forge" };
 export default async function ForgePage() {
   const { data, status } = await account<{ name: string }>("accounts/me");
   return (

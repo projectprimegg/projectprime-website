@@ -4,7 +4,7 @@ import { Command } from "@/components/Command";
 import { Page, Unavailable } from "@/components/Frame";
 import { account } from "@/lib/session";
 import type { Home, PlayerClan } from "@/lib/career";
-export const metadata = { title: "Clans" };
+export const metadata = { title: "Clans", robots: { index: false } };
 export default async function Clans({
   searchParams,
 }: {
@@ -159,7 +159,9 @@ export default async function Clans({
                 {directory.data.clans.map((clan) => (
                   <article key={clan.id}>
                     <span className="tag">
-                      {clan.members.length} members · {clan.joinPolicy}
+                      {clan.members.length}{" "}
+                      {clan.members.length === 1 ? "member" : "members"} ·{" "}
+                      {clan.joinPolicy}
                     </span>
                     <h3>
                       <Link href={"/clans/" + clan.id}>

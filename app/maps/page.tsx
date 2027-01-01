@@ -1,24 +1,26 @@
+import { metadataFor } from "@/lib/pages";
+export const metadata = metadataFor("/maps");
 import Link from "next/link";
 import { ArenaBrowser } from "@/components/Gallery";
 import { Page } from "@/components/Frame";
-export const metadata = { title: "Arenas" };
 export default async function Arenas({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string }>;
+  searchParams: Promise<Record<string, string>>;
 }) {
-  const { mode } = await searchParams;
+  await searchParams;
   return (
     <Page
-      label="Arena browser"
-      title="Native arenas"
-      description="Choose a mode to find a compatible arena. Open a capture to see all supported modes."
+      label="Map collections"
+      title="Arena browser"
+      description="Filter by collection and mode. Select a native arena to inspect its layout and supported modes."
     >
       <div className="links">
-        <Link href="/forge">Browse & publish in Forge →</Link><a href="#forge">Custom arenas & Forge ↓</a>
-        <Link href="/maps/archive">Legacy map library →</Link>
+        <Link href="/forge">Browse & publish in Forge →</Link>
+        <a href="#forge">Custom arenas & Forge ↓</a>
+        <Link href="/maps/archive">Legacy service status →</Link>
       </div>
-      <ArenaBrowser key={mode} initial={mode} />
+      <ArenaBrowser />
       <h2 id="forge">Custom arenas</h2>
       <div className="cards">
         <article>

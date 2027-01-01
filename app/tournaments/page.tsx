@@ -1,10 +1,11 @@
+import { metadataFor } from "@/lib/pages";
+export const metadata = metadataFor("/tournaments");
 import { Hub, SignIn } from "@/components/Hub";
 import { Page, Unavailable } from "@/components/Frame";
 import { Command } from "@/components/Command";
 import { account } from "@/lib/session";
 import { read } from "@/lib/prime";
 import type { Home, Championship } from "@/lib/career";
-export const metadata = { title: "Tournaments" };
 export default async function Tournaments() {
   const [user, home, list] = await Promise.all([
     account<{ userId: string }>("accounts/me"),

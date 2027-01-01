@@ -1,5 +1,6 @@
 "use client";
-import { inspectDraft } from "@/lib/commands";
+import { SignIn } from "./Hub";
+import { publication } from "@/lib/commands";
 import { useState, useRef, useEffect } from "react";
 type Listing = {
   id: string;
@@ -57,6 +58,7 @@ function Plan({ data }: { data: string }) {
   );
 }
 export default function Forge({ name }: { name: string }) {
+  const [expired, expire] = useState(false);
   const [prefab, type] = useState(false),
     [offset, page] = useState(0),
     [items, list] = useState<Listing[]>([]),
@@ -76,18 +78,31 @@ export default function Forge({ name }: { name: string }) {
     working(true);
     say("");
     try {
-      const r = await fetch("/api/forge", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action,
-          prefab,
-          offset: action === "publish" ? 0 : offset,
-          asset: asset?.id,
-          source: action === "publish" ? draft?.source : undefined,
-        }),
-      });
-      const reply = await r.json();
+      const publishing = action === "publish";
+      if (publishing && !draft) throw Error("Choose a draft first.");
+      const r = await fetch(
+        "/api/forge" +
+          (publishing ? "?publish=" + (prefab ? "prefab" : "arena") : ""),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: publishing
+            ? draft!.source
+            : JSON.stringify({ action, prefab, offset, asset: asset?.id }),
+        },
+      );
+      if (r.status === 413)
+        throw Error(
+          "Transfer too large. Reduce the draft in Forge and try again.",
+        );
+      if (r.status === 401) {
+        expire(true);
+        return;
+      }
+      const reply =
+        action === "download" && r.ok
+          ? { source: await r.text() }
+          : await r.json();
       if (ticket !== generation.current) return;
       if (!r.ok) throw Error(reply.error || "Forge request failed.");
       if (action === "download" && asset) {
@@ -144,7 +159,7 @@ export default function Forge({ name }: { name: string }) {
       if (f.size > 4194304 || !f.name.toLowerCase().endsWith(".json"))
         throw Error("Select an editable Forge JSON file up to 4 MiB.");
       const source = await f.text();
-      review({ ...inspectDraft(source, prefab), source });
+      review({ ...publication(source, prefab).draft, source });
     } catch (e) {
       say(
         e instanceof SyntaxError ? "Invalid draft JSON." : (e as Error).message,
@@ -153,6 +168,7 @@ export default function Forge({ name }: { name: string }) {
       working(false);
     }
   }
+  if (expired) return <SignIn />;
   return (
     <section>
       <div className="pills">

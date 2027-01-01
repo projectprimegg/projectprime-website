@@ -1,19 +1,33 @@
 "use client";
-import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+const menus = [
+  [
+    ["License", "/license"],
+    ["Armory", "/armory"],
+    ["History", "/license#history"],
+    ["Career", "/license#career"],
+  ],
+  [
+    ["Standings", "/leaderboards"],
+    ["Ranked", "/ranked"],
+    ["Clans", "/clans"],
+    ["Tournaments", "/tournaments"],
+  ],
+  [
+    ["Forge", "/forge"],
+    ["Theatre", "/media"],
+    ["Arenas", "/maps"],
+  ],
+];
 export function Hub({ current }: { current: string }) {
-  return (
+  const links =
+    current === "/community"
+      ? menus[1]
+      : menus.find((group) => group.some(([, path]) => path === current));
+  return links ? (
     <nav aria-label="Player tools" className="utility">
-      {[
-        ["License", "/license"],
-        ["Armory", "/armory"],
-        ["Ranked", "/ranked"],
-        ["Standings", "/leaderboards"],
-        ["Clans", "/clans"],
-        ["Tournaments", "/tournaments"],
-        ["Forge", "/forge"],
-        ["Replays", "/media"],
-      ].map(([name, path]) => (
+      {links.map(([name, path]) => (
         <Link
           key={path}
           href={path}
@@ -24,7 +38,7 @@ export function Hub({ current }: { current: string }) {
         </Link>
       ))}
     </nav>
-  );
+  ) : null;
 }
 export function SignIn() {
   const path = usePathname();

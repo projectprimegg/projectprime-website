@@ -44,11 +44,13 @@ for i, name in enumerate(NAMES):
     rgb = sample(folder/'BodyColor.png', body.coating)
     pose = body.stand.copy()
     rest = body.channels[1].view('<f4')
-    for slot, tris in body.parts:
+    # Kanden slot 9 contains two local-space attachment effects with no stand pose.
+    parts = [(slot, t) for slot, t in body.parts if not (name == "Kanden" and slot == 9)]
+    for slot, tris in parts:
         if slot > 8:
             pose[tris] = rest[tris]
             rgb[tris] = [45,220,179] if slot==15 else [171,55,25] if slot==14 else [116,127,136]
-    pack(name, pose, rgb, np.concatenate([t for _, t in body.parts]))
+    pack(name, pose, rgb, np.concatenate([t for _, t in parts]))
     _, pieces = sections(folder/'View1.bytes')
     offset, vertices, faces = 0, [], []
     for _, v, groups in pieces:
@@ -56,4 +58,7 @@ for i, name in enumerate(NAMES):
         faces.extend(t+offset for t in groups)
         offset += len(v)
     v = np.vstack(vertices)
-    pack(name+'-cannon',v[:,:3],sample(folder/'Paint.png', v[:,6:8]),np.vstack(faces))
+    # Average neighbouring paint samples over each vertex footprint to limit speckling.
+    uv = v[:,6:8]
+    colors = np.mean([sample(folder/'Paint.png', uv + np.array([u,vv]) / 360) for u in (-1,0,1) for vv in (-1,0,1)], axis=0)
+    pack(name+'-cannon',v[:,:3],colors,np.vstack(faces))

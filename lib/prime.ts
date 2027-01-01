@@ -75,9 +75,23 @@ export type Stats = {
   kills: number;
   deaths: number;
   headshots: number;
-  assists: number;damage:number;shotsHit:number;shotsFired:number;secondsPlayed:number;bounties:number;
+  assists: number;
+  damage: number;
+  shotsHit: number;
+  shotsFired: number;
+  secondsPlayed: number;
+  bounties: number;
 };
-export type Mastery = { name: string; level: number; kills: number };
+export type Mastery = {
+  id: string;
+  xpIntoLevel: number;
+  xpForNextLevel: number;
+  wins: number;
+  secondsPlayed: number;
+  name: string;
+  level: number;
+  kills: number;
+};
 export type Profile = {
   name: string;
   title: string;
@@ -112,26 +126,27 @@ export const getNight = () => read<Night>("/v1/play-night", 60);
 export const getSeason = () => read<Season>("/v1/public/seasons", 300);
 
 export type Progression = {
-  profile: {
-    name: string;
+  recentRewards?: { matchId: string; won: boolean; draw: boolean }[];
+  profile: import("./career").ArmoryData["profile"] & {
     level: number;
     prestige: number;
     xpIntoLevel: number;
     xpForNextLevel: number;
     lifetimeXp: number;
-    salvage: number;
     matches: number;
     wins: number;
     rankName: string;
-    ownedItemIds: string[];
   };
-  catalog: { id: string; name: string; slot: string; rarity: string }[];
+  catalog: import("./career").Cosmetic[];
 };
 export type Career = {
   stats: Stats;
   hunters: Mastery[];
   weapons: Mastery[];
   bounties: {
+    description: string;
+    rewardSalvage: number;
+    rewardXp: number;
     name: string;
     progress: number;
     target: number;
@@ -142,7 +157,21 @@ export type Career = {
 export type History = {
   total: number;
   entries: {
-    matchId:string;hunterId:string;score:number;placement:number;damage:number;headshots:number;medals:string[];personalRecords:string[];map:string;
+    eligible: boolean;
+    duration: number;
+    objectiveCaptures: number;
+    objectiveTicks: number;
+    ratingChange: number;
+    ranked: boolean;
+    matchId: string;
+    hunterId: string;
+    score: number;
+    placement: number;
+    damage: number;
+    headshots: number;
+    medals: string[];
+    personalRecords: string[];
+    map: string;
     mode: string;
     won: boolean;
     draw: boolean;

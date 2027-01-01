@@ -1,3 +1,5 @@
+import { ArchiveNotice } from "@/components/ArchiveNotice";
+import { archiveOnline } from "@/lib/archive";
 import { ArchivePreview } from "@/components/maps/ArchivePreview";
 import Link from "next/link";
 import {
@@ -9,9 +11,9 @@ import {
 } from "@/lib/communityMaps";
 
 export const metadata = {
-  title: "Community Maps",
-  description:
-    "Discover, download and publish custom Project Prime multiplayer maps.",
+  title: "Legacy map library",
+  robots: { index: false },
+  description: "Legacy .ppmap service status and current Arena Forge options.",
 };
 export const dynamic = "force-dynamic";
 
@@ -36,6 +38,7 @@ export default async function MapsPage({
 }: {
   searchParams: Promise<Search>;
 }) {
+  if (!archiveOnline) return <ArchiveNotice />;
   const search = await searchParams;
   const page = Math.max(1, Math.min(2000, Number(search.page) || 1));
   let catalog: MapBrowse = { items: [], total: 0 };
@@ -136,14 +139,10 @@ export default async function MapsPage({
             const pack = preferredPackage(project);
             return (
               <article className="map-listing panel" key={project.mapId}>
-                <Link
-                  href={"/maps/" + project.mapId}
-                  className="map-cover"
-                  aria-label={"View " + mapTitle(project)}
-                >
+                <div className="map-cover">
                   <ArchivePreview hash={pack.hash} title={mapTitle(project)} />
                   <span className="map-cover-tag">COMMUNITY</span>
-                </Link>
+                </div>
                 <div className="map-listing-body">
                   <span className="mini-tag">
                     {pack.supportedModes?.length

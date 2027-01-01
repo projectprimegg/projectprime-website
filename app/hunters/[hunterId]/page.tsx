@@ -1,3 +1,4 @@
+import { Masteries } from "@/components/Career";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Page, StatsBlock, Numbers } from "@/components/Frame";
@@ -35,7 +36,8 @@ export default async function Hunter({
       <Numbers
         items={{ Level: h.level, Prestige: h.prestige, Stars: h.stars }}
       />
-      <StatsBlock stats={h.stats} mastery={[...h.hunters, ...h.weapons]} />
+      <StatsBlock stats={h.stats} />
+      <Masteries hunters={h.hunters} weapons={h.weapons} />
       <h2>Achievements</h2>
       <p>
         {h.achievements

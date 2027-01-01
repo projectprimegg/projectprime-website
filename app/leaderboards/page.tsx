@@ -1,3 +1,7 @@
+import { metadataFor } from "@/lib/pages";
+export const metadata = metadataFor("/leaderboards");
+import { BoardFilters } from "@/components/BoardFilters";
+import { Events } from "@/components/Frame";
 import { Hub } from "@/components/Hub";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -10,7 +14,6 @@ import {
   validId,
   type Board,
 } from "@/lib/prime";
-export const metadata = { title: "Leaderboards" };
 type Query = { category?: string; period?: string; page?: string };
 export default async function Leaderboards({
   searchParams,
@@ -18,17 +21,34 @@ export default async function Leaderboards({
   searchParams: Promise<Query>;
 }) {
   const q = await searchParams;
-  const category =
+  let category: keyof typeof categories =
     typeof q.category === "string" && Object.hasOwn(categories, q.category)
       ? (q.category as keyof typeof categories)
       : "competitive";
-  const period =
+  let period: keyof typeof periods =
     category === "prestige"
       ? "lifetime"
       : typeof q.period === "string" && Object.hasOwn(periods, q.period)
         ? (q.period as keyof typeof periods)
         : "season";
   const page = Math.min(10000, Math.max(1, Math.trunc(Number(q.page) || 1)));
+  // Prefer ranked results on first visit. Never override explicit filters or service errors.
+  if (!q.category && !q.period && page === 1) {
+    const top = await read<Board>(
+      "/v1/public/leaderboards?category=competitive&period=season&offset=0&limit=1",
+      60,
+    );
+    if (top?.total === 0) {
+      const activity = await read<Board>(
+        "/v1/public/leaderboards?category=wins&period=lifetime&offset=0&limit=1",
+        60,
+      );
+      if (activity?.total) {
+        category = "wins";
+        period = "lifetime";
+      }
+    }
+  }
   return (
     <Page
       label="Compete"
@@ -40,29 +60,13 @@ export default async function Leaderboards({
         <Link href="/community#clans">Clans & tournaments →</Link>
         <Link href="/license">My Hunter License →</Link>
       </div>
-      <form className="filters" key={category + period}>
-        <label>
-          Rank by
-          <select name="category" defaultValue={category}>
-            {Object.entries(categories).map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Period
-          <select name="period" defaultValue={period}>
-            {Object.entries(periods).map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className="small">Apply filters</button>
-      </form>
+      <BoardFilters
+        key={category + period}
+        category={category}
+        period={period}
+        categories={categories}
+        periods={periods}
+      />
       <Suspense
         key={category + period + page}
         fallback={<p role="status">Loading standings…</p>}
@@ -101,9 +105,14 @@ async function Results({
       ) : (
         <>
           <p className="sub">
-            {fmt(board.total)} qualifying Hunters{" "}
+            {categories[category]} · {periods[period]} · {fmt(board.total)}{" "}
+            qualifying {board.total === 1 ? "Hunter" : "Hunters"}{" "}
             {board.minimumMatches > 0 &&
-              " · " + board.minimumMatches + " matches required"}{" "}
+              " · " +
+                board.minimumMatches +
+                (board.minimumMatches === 1
+                  ? " match required"
+                  : " matches required")}{" "}
             {board.minimumShots > 0 &&
               " · " + board.minimumShots + " attacks required"}
           </p>
@@ -149,10 +158,26 @@ async function Results({
               </table>
             </div>
           ) : (
-            <p className="notice">
-              No qualifying results here yet. Try a different category or
-              period.
-            </p>
+            <section>
+              <div className="notice">
+                <h3>
+                  {board.total
+                    ? "No more entries"
+                    : "No qualifying results yet"}
+                </h3>
+                <p>
+                  {board.total
+                    ? "Return to the first page."
+                    : "Complete verified matches and enable leaderboard participation in your Hunter License. Try another period to see earlier results."}
+                </p>
+                <div className="links">
+                  {page > 1 && <Link href={url(1)}>First page →</Link>}
+                  <Link href="/community">Find players →</Link>
+                  <Link href="/join">Join a lobby →</Link>
+                </div>
+              </div>
+              <Events />
+            </section>
           )}
           <div className="links">
             {page > 1 && <Link href={url(page - 1)}>← Previous</Link>}

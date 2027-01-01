@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { Gear, Preview } from "./Equipment";
+import { useRef, useState } from "react";
 import { Command } from "./Command";
 import type { Cosmetic } from "@/lib/career";
 export function Armory({
@@ -16,6 +17,7 @@ export function Armory({
   const [tab, set] = useState("Catalog"),
     [query, search] = useState(""),
     [slot, select] = useState("");
+  const filters = useRef<HTMLDivElement>(null);
   const items = catalog.filter(
     (c) =>
       (!slot || slot === c.slot) &&
@@ -24,18 +26,32 @@ export function Armory({
         .toLowerCase()
         .includes(query.toLowerCase().trim()) &&
       (tab === "Catalog" ||
-        (tab === "Equipped" ? equipped : owned).includes(c.id)),
+        (tab === "Affordable"
+          ? !owned.includes(c.id) &&
+            !c.requiredPrestige &&
+            !c.unlockRequirement &&
+            c.price <= balance
+          : (tab === "Equipped" ? equipped : owned).includes(c.id))),
   );
   return (
     <section>
       <div className="row">
-        <h2>Loadout</h2>
+        <h3>Equipped loadout</h3>
         <strong className="gold">
           {balance.toLocaleString("en-US")} Salvage
         </strong>
       </div>
-      <div className="pills">
-        {["Catalog", "Owned", "Equipped"].map((t) => (
+      <Gear
+        items={equipped.flatMap((id) => catalog.filter((c) => c.id === id))}
+        onChoose={(s) => {
+          select(s);
+          set("Catalog");
+          search("");
+          filters.current?.scrollIntoView({ block: "start" });
+        }}
+      />
+      <div className="pills" ref={filters}>
+        {["Catalog", "Owned", "Affordable", "Equipped"].map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => set(t)}>
             {t}
           </button>
@@ -61,8 +77,11 @@ export function Armory({
           </select>
         </label>
       </div>
+      <small>Color and slot previews · Final effects appear in game.</small>
       <p role="status">
-        {items.length ? items.length + " items" : "No matching equipment."}
+        {items.length
+          ? items.length + (items.length === 1 ? " item" : " items")
+          : "No matching equipment."}
       </p>
       <div className="cards">
         {items.map((c) => {
@@ -82,6 +101,7 @@ export function Armory({
               className="item"
               style={{ borderTopColor: accent }}
             >
+              <Preview item={c} />
               <div className="swatch" style={{ color: accent }}>
                 {c.slot.toUpperCase()}
               </div>

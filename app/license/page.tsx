@@ -1,3 +1,6 @@
+import { outcome, readable, duration } from "@/lib/results";
+import { Gear, loadout, tint } from "@/components/Equipment";
+import { Masteries, Performance } from "@/components/Career";
 import { Hub } from "@/components/Hub";
 import { Page, Numbers, StatsBlock, Unavailable } from "@/components/Frame";
 import { account } from "@/lib/session";
@@ -32,7 +35,6 @@ export default async function License({
         title="Hunter License"
         description="Sign in with your Project Prime game account to view your career, inventory and match history."
       >
-        <Hub current="/license" />
         <div className="events">
           <form action={signIn} className="login">
             <input
@@ -71,10 +73,7 @@ export default async function License({
               Open Account in the game or Windows launcher and choose Register
               this license to keep your progress.
             </p>
-            <p>
-              For password recovery, use your recovery code in Account. Legacy
-              map publishing uses a separate sign-in.
-            </p>
+            <p>For password recovery, use your recovery code in Account.</p>
           </article>
         </div>
       </Page>
@@ -97,83 +96,125 @@ export default async function License({
     account<History>("progression/history?limit=10&offset=" + (n - 1) * 10),
   ]);
   const { profile: p, catalog } = response.data;
-  const owned = catalog.filter((i) => p.ownedItemIds.includes(i.id));
+  const worn = loadout(p).flatMap((id) => catalog.filter((c) => c.id === id));
+  const receipts = response.data.recentRewards || [];
   return (
-    <Page label="Hunter License" title={p.name} description={p.rankName}>
+    <main className="wrap page dashboard">
+      <section
+        className="identity"
+        style={{
+          borderColor: tint(worn[1]),
+          backgroundImage:
+            "linear-gradient(90deg,#081019fa 8%,#0b111c99 80%),linear-gradient(" +
+            tint(worn[0]) +
+            "40," +
+            tint(worn[0]) +
+            "18),url(/art/horizon.webp)",
+        }}
+      >
+        <div className="row">
+          <div className="kicker">Hunter License</div>
+          {leave}
+        </div>
+        <h1>{p.name}</h1>
+        <strong className="gold">{p.rankName}</strong>
+        <Numbers
+          items={{
+            Level: p.level,
+            Prestige: p.prestige,
+            "Lifetime XP": p.lifetimeXp,
+            Salvage: p.salvage,
+          }}
+        />
+        {p.xpForNextLevel > 0 && (
+          <label>
+            Level {p.level + 1} · {p.xpForNextLevel - p.xpIntoLevel} XP to go
+            <progress value={p.xpIntoLevel} max={p.xpForNextLevel} />
+          </label>
+        )}
+      </section>
       <Hub current="/license" />
       <div className="row">
-        <Link href="/leaderboards" className="gold">
-          View standings →
+        <h3>Equipped</h3>
+        <Link className="gold" href="/armory">
+          Edit loadout →
         </Link>
-        {leave}
       </div>
-      <Numbers
-        items={{
-          Level: p.level,
-          Prestige: p.prestige,
-          "Lifetime XP": p.lifetimeXp,
-          Salvage: p.salvage,
-        }}
-      />
-      {p.xpForNextLevel > 0 && (
-        <label>
-          Level progress · {p.xpIntoLevel} / {p.xpForNextLevel} XP
-          <progress value={p.xpIntoLevel} max={p.xpForNextLevel} />
-        </label>
-      )}
+      <Gear items={worn} />
       <h2 id="history">Recent matches</h2>
       {!history ? (
         <Unavailable href="/license" />
       ) : (
         <>
           {history.entries.length ? (
-            <div className="table">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Arena</th>
-                    <th>Mode</th>
-                    <th>Result</th>
-                    <th>K / D</th>
-                    <th>XP</th>
-                    <th>Salvage</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {history.entries.map((m, i) => (
-                    <tr key={i}>
-                      <td>{date(m.completedAt)}</td>
-                      <td>
-                        {m.matchId ? (
-                          <Link
-                            className="gold"
-                            prefetch={false}
-                            href={
-                              "/license/matches/" +
-                              encodeURIComponent(m.matchId) +
-                              "?page=" +
-                              n
-                            }
-                          >
-                            {m.map || "View match"} ↗
-                          </Link>
-                        ) : (
-                          m.map
-                        )}
-                      </td>
-                      <td>{m.mode}</td>
-                      <td>{m.draw ? "Draw" : m.won ? "Won" : "Lost"}</td>
-                      <td>
-                        {m.kills} / {m.deaths}
-                      </td>
-                      <td>{m.xp}</td>
-                      <td>{m.salvage}</td>
+            <>
+              <Performance entries={history.entries} />
+              <div className="table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Arena</th>
+                      <th>Mode</th>
+                      <th>Result</th>
+                      <th>K / D</th>
+                      <th>XP</th>
+                      <th>Salvage</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {history.entries.map((m, i) => (
+                      <tr key={i}>
+                        <td>{date(m.completedAt)}</td>
+                        <td>
+                          {m.matchId ? (
+                            <Link
+                              className="gold"
+                              prefetch={false}
+                              href={
+                                "/license/matches/" +
+                                encodeURIComponent(m.matchId) +
+                                "?page=" +
+                                n
+                              }
+                            >
+                              {m.map || "View match"} ↗
+                            </Link>
+                          ) : (
+                            m.map
+                          )}
+                        </td>
+                        <td>
+                          {readable(m.mode)}{" "}
+                          {m.duration > 0 && (
+                            <small> · {duration(m.duration)}</small>
+                          )}
+                        </td>
+                        <td>
+                          {outcome(
+                            m,
+                            receipts.find((r) => r.matchId === m.matchId),
+                          )}
+                          {m.eligible === false && <small> · No rewards</small>}
+                          {m.ranked && (
+                            <small>
+                              {" "}
+                              · {m.ratingChange > 0 ? "+" : ""}
+                              {m.ratingChange} rating
+                            </small>
+                          )}
+                        </td>
+                        <td>
+                          {m.kills} / {m.deaths}
+                        </td>
+                        <td>{m.xp}</td>
+                        <td>{m.salvage}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           ) : (
             <p>No matches on this page yet.</p>
           )}
@@ -189,12 +230,14 @@ export default async function License({
           </div>
         </>
       )}
-      <h2>Career</h2>
+      <h2 id="career">Career</h2>
       {career ? (
         <>
-          <StatsBlock
-            stats={career.stats}
-            mastery={[...career.hunters, ...career.weapons]}
+          <StatsBlock stats={career.stats} />
+          <Masteries
+            rewards={catalog.filter((c) => !p.ownedItemIds.includes(c.id))}
+            hunters={career.hunters}
+            weapons={career.weapons}
           />
           <h2>Bounties</h2>
           {career.bounties.length ? (
@@ -202,6 +245,11 @@ export default async function License({
               {career.bounties.map((b, i) => (
                 <article key={i}>
                   <h3>{b.name}</h3>
+                  <p>{b.description}</p>
+                  <small>
+                    {b.rewardXp} XP · {b.rewardSalvage} Salvage
+                  </small>
+                  <br />
                   {b.completed ? "Complete" : b.progress + " / " + b.target}
                 </article>
               ))}
@@ -220,21 +268,6 @@ export default async function License({
       ) : (
         <Unavailable href="/license" />
       )}
-      <h2>Inventory</h2>
-      <Link className="gold" href="/armory">
-        Manage equipment →
-      </Link>
-      <div className="cards">
-        {owned.map((item) => (
-          <article key={item.id}>
-            <span className="tag">
-              {item.rarity} · {item.slot}
-            </span>
-            <h3>{item.name}</h3>
-          </article>
-        ))}
-      </div>
-      {!owned.length && <p>No owned items in the current catalog.</p>}
-    </Page>
+    </main>
   );
 }

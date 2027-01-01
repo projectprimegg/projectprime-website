@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-export function Invite() {
+import { CopyButton } from "./CopyButton";
+import { inviteCode } from "@/lib/invites";
+export function Invite({ service }: { service: string }) {
   const [value, set] = useState("");
   useEffect(() => {
     const load = () => set(location.hash.slice(1));
@@ -8,11 +10,9 @@ export function Invite() {
     window.addEventListener("hashchange", load);
     return () => window.removeEventListener("hashchange", load);
   }, []);
-  const code = value
-    .trim()
-    .match(/(?:^|#|^projectprime:\/\/join\/)([0-9a-f]{24})$/i)?.[1];
+  const code = inviteCode(value, service);
   return (
-    <div className="filters">
+    <section className="block">
       <label>
         Invite code or link
         <input
@@ -23,12 +23,23 @@ export function Invite() {
         />
       </label>
       {code ? (
-        <a className="small" href={"projectprime://join/" + code}>
-          Open Project Prime ↗
-        </a>
+        <>
+          <div className="actions">
+            <a className="small" href={"projectprime://join/" + code}>
+              Open Project Prime ↗
+            </a>
+            <CopyButton value={code} label="Copy code" />
+          </div>
+          <p>If the game doesn’t open, paste the code in Browse Lobbies.</p>
+        </>
       ) : (
-        value && <p role="status">Use a link or a 24-character lobby code.</p>
+        value && (
+          <p role="status">
+            Use an official Project Prime invite or a 24-character hexadecimal
+            code.
+          </p>
+        )
       )}
-    </div>
+    </section>
   );
 }

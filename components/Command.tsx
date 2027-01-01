@@ -1,4 +1,5 @@
 "use client";
+import { SignIn } from "./Hub";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 export function Command({
@@ -16,6 +17,7 @@ export function Command({
   disabled?: boolean;
   squadSize?: number;
 }) {
+  const [expired, expire] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     router = useRouter(),
     [working, set] = useState(false),
@@ -69,6 +71,10 @@ export function Command({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...JSON.parse(task.data), requestId: task.id }),
       });
+      if (r.status === 401) {
+        expire(true);
+        return;
+      }
       const result = await r.json();
       if (!r.ok || !result.ok) {
         say(result.error || "Request declined.");
@@ -84,6 +90,7 @@ export function Command({
       set(false);
     }
   }
+  if (expired) return <SignIn />;
   return (
     <div className="command">
       <form

@@ -1,10 +1,11 @@
+import { metadataFor } from "@/lib/pages";
+export const metadata = metadataFor("/media");
 import { Player } from "@/components/Theatre";
 import { Hub } from "@/components/Hub";
 import { cookies } from "next/headers";
 import { Page } from "@/components/Frame";
 import { Screens } from "@/components/Gallery";
 import { projectPrimeVideos } from "@/lib/videos";
-export const metadata = { title: "Theatre" };
 export default async function Theatre() {
   return (
     <Page
@@ -36,7 +37,7 @@ export default async function Theatre() {
               [
                 "Hade · Montage",
                 "Luigi 63 · PC matches",
-                "Avium · Montage",
+                "The Truth · 2026 montage",
                 "The Truth vs Avium",
                 "The Truth vs Kikere · Pro Core",
                 "The Truth vs Kikere · Harvester",

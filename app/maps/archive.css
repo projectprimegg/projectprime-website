@@ -72,7 +72,18 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
+.map-listing h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.map-listing:focus-within {
+  outline: 2px solid var(--cyan-2);
+  outline-offset: 3px;
+}
 .map-listing {
+  position: relative;
   min-width: 0;
   overflow: hidden;
 }
