@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-export function Setup() {
+export function Setup({ sequence }: { sequence?: number }) {
   const [upgrade, set] = useState(false);
   return (
     <section>
@@ -15,10 +15,14 @@ export function Setup() {
       </div>
       {upgrade ? (
         <>
+          <h3>Installed Preview 1111 or later with the launcher?</h3>
           <p>
-            Using preview 1105 or earlier? Switch launchers once to receive
-            current updates.
+            Close the game and reopen the launcher. It automatically installs{" "}
+            {sequence ? `Preview ${sequence}` : "the latest preview"} when
+            updates are enabled. Otherwise, choose{" "}
+            <strong>Check for updates</strong>. You can keep your launcher.
           </p>
+          <h3>Using Preview 1105 or earlier, or a manual game ZIP?</h3>
           <ol>
             <li>
               Close the game and launcher. Keep the existing game installation.
@@ -28,14 +32,13 @@ export function Setup() {
               <strong>ProjectPrimeLauncher.exe</strong>.
             </li>
             <li>
-              Let the launcher check for updates or choose{" "}
-              <strong>Check for updates</strong> or <strong>Install</strong>.
-              Use this launcher from now on.
+              Choose <strong>Check for updates</strong>. If the launcher
+              can’t find the game, choose <strong>Locate game</strong> and
+              select its folder, or <strong>Install</strong> for a fresh copy.
             </li>
           </ol>
           <p>
-            This applies to earlier preview installations. Legacy v1.0.5 players
-            should follow the first install guide.
+            For legacy v1.0.5, follow the first install guide.
           </p>
         </>
       ) : (

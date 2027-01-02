@@ -53,7 +53,8 @@ export function readRelease(envelope: { payload: string; signature: string }) {
 export async function currentRelease() {
   try {
     const res = await fetch(base + "preview-win-x64.json", {
-      next: { revalidate: 300 },
+      // A launcher-only release can change the ZIP without changing the game build.
+      cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(8500),
     });

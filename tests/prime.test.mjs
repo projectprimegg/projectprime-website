@@ -25,11 +25,11 @@ test("Account and clan IDs use the game's 18-byte base64url representation", () 
 test("Feed verification fails closed", async (t) => {
   const bad = { payload: Buffer.from("{}").toString("base64"), signature: "" };
   assert.throws(() => readRelease(bad));
-  t.mock.method(globalThis, "fetch", async (url) => {
-    assert.ok(url.endsWith("/ppe-tower-v2/preview-win-x64.json"));
-    return Response.json(bad);
-  });
+  const feed = t.mock.method(globalThis, "fetch", async () => Response.json(bad));
   assert.equal(await currentRelease(), null);
+  const [url, options] = feed.mock.calls[0].arguments;
+  assert.ok(url.endsWith("/ppe-tower-v2/preview-win-x64.json"));
+  assert.equal(options.cache, "no-store");
 });
 test("Empty records, service failures and live schedules stay distinct", async (t) => {
   const call = t.mock.method(globalThis, "fetch", async () =>

@@ -5,7 +5,6 @@ import { currentRelease, size } from "@/lib/projectPrimeRelease";
 import { Page, Unavailable } from "@/components/Frame";
 import { Setup } from "@/components/Setup";
 import Link from "next/link";
-export const revalidate = 300;
 export default async function Download() {
   const r = await currentRelease();
   return (
@@ -19,7 +18,7 @@ export default async function Download() {
           <div>
             <h3>Windows launcher</h3>
             <p>
-              Preview {r.sequence} · Launcher {r.revision} · Windows ZIP
+              Launcher r{r.revision} · Installs Preview {r.sequence}
             </p>
           </div>
           <a className="btn" href={r.url}>
@@ -46,7 +45,7 @@ export default async function Download() {
           </details>
         </>
       )}
-      <Setup />
+      <Setup sequence={r?.sequence} />
       <h2>Need help?</h2>
       <details>
         <summary>Import failed</summary>Check for the USA revision 1.1 (AMHE1)
